@@ -1,0 +1,18 @@
+import { Request, Response, NextFunction } from 'express';
+
+/**
+ * Middleware to check if user is authenticated
+ */
+export function isAuthenticated(req: Request, res: Response, next: NextFunction) {
+    if (req.isAuthenticated()) {
+        return next();
+    }
+    res.status(401).json({ error: 'Unauthorized. Please log in.' });
+}
+
+/**
+ * Get current user from request
+ */
+export function getCurrentUser(req: Request): any {
+    return req.user;
+}

@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(uuid())
+  email         String          @unique
+  name          String?
+  googleId      String          @unique
+  createdAt     DateTime        @default(now())
+  campaigns     EmailCampaign[]
+}
+
+model EmailCampaign {
+  id            String       @id @default(uuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject       String
+  body          String       @db.Text
+  senderEmail   String
+  startTime     DateTime
+  delaySeconds  Int
+  hourlyLimit   Int
+  status        String       @default("pending") // 'pending', 'processing', 'completed', 'failed'
+  totalJobs     Int          @default(0)
+  sentJobs      Int          @default(0)
+  failedJobs    Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  jobs          EmailJob[]
+
+  @@index([userId, status])
+  @@index([createdAt])
+}
+
+model EmailJob {
+  id              String        @id @default(uuid())
+  campaignId      String
+  campaign        EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  recipientEmail  String
+  scheduledAt     DateTime
+  status          String        @default("pending") // 'pending', 'sent', 'failed', 'rescheduled'
+  bullJobId       String?       @unique
+  attempts        Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  log             EmailLog?
+
+  @@index([campaignId, status])
+  @@index([scheduledAt])
+  @@index([bullJobId])
+}
+
+model EmailLog {
+  id            String    @id @default(uuid())
+  jobId         String    @unique
+  job           EmailJob  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  sentAt        DateTime  @default(now())
+  success       Boolean
+  error         String?   @db.Text
+  messageId     String?
+  previewUrl    String?   @db.Text
+
+  @@index([sentAt])
+  @@index([success])
+}
